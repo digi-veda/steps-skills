@@ -1,0 +1,4 @@
+interface:
+  display_name: "STePS API"
+  short_description: "Access the STePS Ops Portal read-only API."
+  default_prompt: "Use the STePS API skill to query the STePS Ops Portal read-only /api/v1 API with an existing bearer token."
