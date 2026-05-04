@@ -1,11 +1,24 @@
 ---
 name: steps-api
-description: Access the STePS Ops Portal read-only REST API. Use when Codex needs to authenticate through browser pairing, query STePS operational data through /api/v1 endpoints, inspect dashboard freshness/portfolio/reconciliation data, fetch opportunity or risk queues, read screener rows/details, retrieve the OpenAPI spec, or help form curl/API calls using a saved or environment-provided API token.
+description: Access the STePS Ops Portal read-only REST API. Use when Codex, Claude Code, or another coding agent needs to help the user authenticate through browser pairing before querying STePS operational data through /api/v1 endpoints, inspecting dashboard freshness/portfolio/reconciliation data, fetching opportunity or risk queues, reading screener rows/details, retrieving the OpenAPI spec, or forming curl/API calls.
 ---
 
 # STePS API
 
-Use this skill to access the STePS Ops Portal read-only `/api/v1` API with a saved or user-provided API token.
+Use this skill to access the STePS Ops Portal read-only `/api/v1` API from an agent runtime such as Codex or Claude Code. The agent should help the user authenticate through browser pairing before making API calls.
+
+## Agent Auth Requirement
+
+Before any API query:
+
+1. Run `python3 ~/.codex/skills/steps-api/scripts/steps_api.py whoami` to check for valid saved credentials.
+2. If `whoami` fails because credentials are missing or invalid, run `python3 ~/.codex/skills/steps-api/scripts/steps_api.py login`.
+3. Show the approval URL and short code printed by the helper to the user.
+4. Wait for the user to sign in to the STePS portal and approve the code.
+5. Confirm auth with `whoami`.
+6. Continue with the requested `/api/v1` API query.
+
+Do not ask the user to manually create, paste, or reveal an API token.
 
 ## Safety
 
@@ -16,17 +29,17 @@ Use this skill to access the STePS Ops Portal read-only `/api/v1` API with a sav
   - `STEPS_API_TOKEN`, a plaintext token beginning with `stps_`
 - Treat API tokens as secrets. Do not write them to files, logs, docs, or final answers.
 - Credential precedence is explicit `--token`, then `STEPS_API_TOKEN`, then the saved config at `~/.config/steps-api/credentials.json`.
-- If credentials are missing, run `python3 ~/.codex/skills/steps-api/scripts/steps_api.py login` and let the user approve the browser pairing flow. The helper defaults to `https://steps-dev.digi-veda.com`; pass `--base-url` only for another deployment.
+- If credentials are missing, run `python3 ~/.codex/skills/steps-api/scripts/steps_api.py login` and help the user approve the browser pairing flow. The helper defaults to `https://steps-dev.digi-veda.com`; pass `--base-url` only for another deployment.
 - The API is read-only. Do not attempt write, refresh, admin, OAuth, or query-param-token workflows.
 - `logout --revoke` is allowed only to revoke the current bearer token via `/api/codex/tokens/current/revoke`.
 
 ## Quick Start
 
-Use the bundled helper for direct reads:
+Use the bundled helper. Start by checking or establishing authentication:
 
 ```bash
-python3 ~/.codex/skills/steps-api/scripts/steps_api.py login
 python3 ~/.codex/skills/steps-api/scripts/steps_api.py whoami
+python3 ~/.codex/skills/steps-api/scripts/steps_api.py login
 python3 ~/.codex/skills/steps-api/scripts/steps_api.py /api/v1/me
 python3 ~/.codex/skills/steps-api/scripts/steps_api.py /api/v1/dashboard/freshness
 python3 ~/.codex/skills/steps-api/scripts/steps_api.py /api/v1/screener/rows --query limit=100 --query inRange=true
@@ -43,7 +56,7 @@ curl -sS "$STEPS_API_BASE_URL/api/v1/me" \
 
 ## Workflow
 
-1. Confirm saved credentials exist with `steps_api.py whoami`; if missing, run `steps_api.py login`.
+1. Confirm saved credentials exist with `steps_api.py whoami`; if missing, run `steps_api.py login` and guide the user through browser approval.
 2. Choose the endpoint from `references/endpoints.md`; fetch `/api/v1/openapi.json` for the exact current schema if needed.
 3. Call the API with the helper script or `curl`.
 4. Parse responses using the API conventions:
